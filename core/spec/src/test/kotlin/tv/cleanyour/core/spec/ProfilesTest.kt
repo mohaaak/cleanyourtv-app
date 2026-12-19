@@ -3,7 +3,6 @@ package tv.cleanyour.core.spec
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import tv.cleanyour.core.model.Component
-import tv.cleanyour.core.model.DeviceFacts
 import tv.cleanyour.core.model.GroupDefault
 import tv.cleanyour.core.model.PackageName
 import tv.cleanyour.core.model.Platform
