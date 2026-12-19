@@ -3,6 +3,7 @@ package tv.cleanyour.core.spec
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import tv.cleanyour.core.model.Component
+import tv.cleanyour.core.model.DeviceFacts
 import tv.cleanyour.core.model.GroupDefault
 import tv.cleanyour.core.model.PackageName
 import tv.cleanyour.core.model.Platform
@@ -154,6 +155,26 @@ class ProfilesTest {
             .groups.flatMap { g -> g.entries.map { it.pkg } }.toSet()
         assertTrue(listed.containsAll(keys), "the upstream list still switches them off")
         assertEquals(listed - keys.toSet() - KnownLaunchers.SETUPWRAITH, inGroups)
+    }
+
+    @Test fun proximusUiw4068pxmGetsAnExactCleanupOnlySafetyProfile() {
+        val facts = DeviceFacts(
+            brand = "Proximus", manufacturer = "Technicolor", model = "uiw4068pxm", device = "uiw4068pxm",
+            serialLast4 = "0000", sdk = 31, release = "12",
+            fingerprint = "Proximus/uiw4068pxm/uiw4068pxm:12/STT5.251221.001/PXM-SW-1.7.2:user/release-keys",
+            abis = emptyList(), ramMb = 0, hasGms = true, adbSecure = true, adbFeatures = emptySet(),
+            installRefusal = false, locale = "en"
+        )
+        val resolved = BundledProfileSource().resolveNow(facts) as ProfileResolution.Exact
+        val profile = resolved.profile
+        assertEquals("proximus-uiw4068pxm", profile.id)
+        assertTrue(profile.groups.isEmpty(), "an untested firmware must not propose debloat actions")
+        assertEquals("be.px.stbtvclient", profile.stockLaunchers.single().pkg.value)
+        assertTrue(PackageName("be.px.stbtvclient") in profile.neverDisable)
+        assertTrue(PackageName("com.technicolor.android.setupwizard") in profile.neverDisable)
+        assertTrue(PackageName("com.technicolor.android.remotecontrolservice") in profile.neverDisable)
+        assertEquals(null, profile.setupWraith)
+        assertEquals(null, profile.liveTv)
     }
 
     @Test fun theReferenceTvProfile() {
