@@ -1,10 +1,13 @@
 package tv.cleanyour.core.spec
 
 import tv.cleanyour.core.model.BlobRef
+import tv.cleanyour.core.model.Component
 import tv.cleanyour.core.model.DeviceFacts
 import tv.cleanyour.core.model.HomeResolution
 import tv.cleanyour.core.model.PackageName
 import tv.cleanyour.core.model.PackageState
+import tv.cleanyour.core.model.Platform
+import tv.cleanyour.core.model.ProfileMatch
 import tv.cleanyour.core.model.Profile
 import tv.cleanyour.core.model.Sha256
 import java.security.MessageDigest
@@ -47,8 +50,41 @@ class BundledProfileSource(private val bundle: ProfileBundle = bundled, private 
             .sortedWith(compareByDescending<Pair<Int, Profile>> { it.first }.thenByDescending { specificity(it.second) }.thenBy { it.second.id })
             .firstOrNull()?.second
 
+    // Exact, cleanup-only safety profile for the Proximus/Vantiva uiw4068pxm Android 12 box.
+    // No package is proposed for disabling until this firmware has been independently tested.
+    private fun proximusUiw4068pxm(facts: DeviceFacts): Profile? {
+        val fingerprint = "Proximus/uiw4068pxm/uiw4068pxm:12/"
+        if (!facts.device.equals("uiw4068pxm", ignoreCase = true) ||
+            facts.sdk != 31 || !facts.fingerprint.startsWith(fingerprint)) return null
+        val protected = listOf(
+            "be.px.stbtvclient", "com.technicolor.android.setupwizard",
+            "com.technicolor.android.remotecontrolservice", "com.technicolor.android.dtvprovider.service",
+            "com.technicolor.android.dtvinput", "com.technicolor.globalkey",
+            "com.technicolor.pxmsystemservice", "com.technicolor.tchvendorintf",
+            "com.technicolor.android.provider", "com.technicolor.android.user.provider",
+            "com.technicolor.tv.remotepairing", "com.technicolor.onetouchplay",
+            "com.technicolor.ledcontroller", "com.technicolor.dm", "com.technicolor.ota",
+            "com.technicolor.checkota", "com.technicolor.android.customota",
+            "com.technicolor.android.usblogservice", "com.technicolor.android.tchlogservice",
+            "com.google.android.tv.remote.service", "com.android.tv.settings",
+            "com.android.providers.tv", "com.android.systemui", "com.android.tv.frameworkpackagestubs",
+            "com.google.android.gms", "com.google.android.gsf", "com.android.providers.settings",
+            "com.android.inputdevices", "com.android.bluetooth", "com.android.networkstack.inprocess"
+        ).map(::PackageName).toSet()
+        return Profile(
+            id = "proximus-uiw4068pxm",
+            match = ProfileMatch(emptyList(), listOf("uiw4068pxm"), null, 31, 31, fingerprint),
+            platform = Platform.ANDROID_TV,
+            stockLaunchers = listOf(Component(PackageName("be.px.stbtvclient"), "tv.threess.threeready.ui.generic.activity.MainActivity")),
+            liveTv = null,
+            setupWraith = null,
+            quirks = emptySet(), groups = emptyList(), neverDisable = protected,
+            suggestedDock = emptyList(), tested = null, sourceSha256 = Sha256("0000000000000000000000000000000000000000000000000000000000000000")
+        )
+    }
+
     fun resolveNow(facts: DeviceFacts, tryCandidate: Boolean = false, home: HomeResolution? = null, packages: Map<PackageName, PackageState>? = null): ProfileResolution {
-        val exact = (best(facts, candidates = false) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }
+        val exact = (proximusUiw4068pxm(facts) ?: best(facts, candidates = false) ?: if (tryCandidate) best(facts, candidates = true) else null)?.takeIf { HomeFit.fits(it, home, packages) }
         if (exact != null) return ProfileResolution.Exact(exact)
         val sure = bundle.sureSets.firstOrNull { it.brand.equals(facts.brand, ignoreCase = true) || it.brand.equals(facts.manufacturer, ignoreCase = true) }
         if (sure != null) return ProfileResolution.BrandSureSet(sure.brand, sure.groups, sure.stockLaunchers)

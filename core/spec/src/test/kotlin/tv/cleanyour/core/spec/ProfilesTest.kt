@@ -156,6 +156,27 @@ class ProfilesTest {
         assertEquals(listed - keys.toSet() - KnownLaunchers.SETUPWRAITH, inGroups)
     }
 
+    @Test fun proximusUiw4068pxmGetsAnExactCleanupOnlySafetyProfile() {
+        val facts = Fixtures.miTv().facts().copy(
+            brand = "Proximus", manufacturer = "Technicolor", model = "uiw4068pxm", device = "uiw4068pxm",
+            sdk = 31, release = "12",
+            fingerprint = "Proximus/uiw4068pxm/uiw4068pxm:12/STT5.251221.001/PXM-SW-1.7.2:user/release-keys"
+        )
+        val source = BundledProfileSource()
+        val resolved = source.resolveNow(facts) as ProfileResolution.Exact
+        val profile = resolved.profile
+        assertEquals("proximus-uiw4068pxm", profile.id)
+        assertTrue(profile.groups.isEmpty(), "an untested firmware must not propose debloat actions")
+        assertEquals("be.px.stbtvclient", profile.stockLaunchers.single().pkg.value)
+        assertTrue(PackageName("be.px.stbtvclient") in profile.neverDisable)
+        assertTrue(PackageName("com.technicolor.android.setupwizard") in profile.neverDisable)
+        assertTrue(PackageName("com.technicolor.android.remotecontrolservice") in profile.neverDisable)
+        assertEquals(null, profile.setupWraith)
+        assertEquals(null, profile.liveTv)
+        assertTrue(source.resolveNow(facts.copy(sdk = 30)) !is ProfileResolution.Exact, "a different Android release must not inherit this profile")
+        assertTrue(source.resolveNow(facts.copy(fingerprint = "Other/uiw4068pxm/uiw4068pxm:12/test")) !is ProfileResolution.Exact, "a different firmware must not inherit this profile")
+    }
+
     @Test fun theReferenceTvProfile() {
         val mi = profile("xiaomi-mitv-axso0")
         assertEquals(listOf("MiTV-AXSO0"), mi.match.models)
