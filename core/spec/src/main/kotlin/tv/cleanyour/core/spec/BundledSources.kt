@@ -76,8 +76,8 @@ class BundledProfileSource(private val bundle: ProfileBundle = bundled, private 
             match = ProfileMatch(emptyList(), listOf("uiw4068pxm"), null, 31, 31, fingerprint),
             platform = Platform.ANDROID_TV,
             stockLaunchers = listOf(Component(PackageName("be.px.stbtvclient"), "tv.threess.threeready.ui.generic.activity.MainActivity")),
-            liveTv = PackageName("com.technicolor.android.dtvinput"),
-            setupWraith = PackageName("com.technicolor.android.setupwizard"),
+            liveTv = null,
+            setupWraith = null,
             quirks = emptySet(), groups = emptyList(), neverDisable = protected,
             suggestedDock = emptyList(), tested = null, sourceSha256 = Sha256("0000000000000000000000000000000000000000000000000000000000000000")
         )
